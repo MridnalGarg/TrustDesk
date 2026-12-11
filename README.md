@@ -15,8 +15,9 @@ TrustDesk is an AI support operations backend built with FastAPI, SQLAlchemy, Al
 - Tenant-aware relationships and composite foreign-key constraints
 - Alembic migrations for tenants, customers, orders, and tickets
 - Database connection validation utility
-- In-memory ticket repository with a sample ticket response
-- Pydantic response schema for ticket data
+- Tenant-scoped customer creation, listing, detail, and updates
+- Tenant-scoped ticket creation, filtering, detail, and updates
+- Ticket activity history and customer/agent messages
 
 ## Prerequisites
 
@@ -105,13 +106,25 @@ The API will be available at:
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/health` | Returns service health information |
-| `GET` | `/api/v1/tickets` | Lists support tickets |
+| `POST` | `/api/v1/customers` | Creates a customer |
+| `GET` | `/api/v1/customers` | Lists customers; accepts `limit` and `offset` |
+| `GET` | `/api/v1/customers/{customer_id}` | Gets customer details |
+| `PATCH` | `/api/v1/customers/{customer_id}` | Updates a customer's name or email |
+| `POST` | `/api/v1/tickets` | Creates a support ticket |
+| `GET` | `/api/v1/tickets` | Lists tickets; accepts `status`, `customer_id`, `order_id`, `channel`, `limit`, and `offset` |
+| `GET` | `/api/v1/tickets/{ticket_id}` | Gets ticket details |
+| `PATCH` | `/api/v1/tickets/{ticket_id}` | Updates ticket fields and records activity |
+| `GET` | `/api/v1/tickets/{ticket_id}/history` | Retrieves ticket activity, including messages |
+| `POST` | `/api/v1/tickets/{ticket_id}/messages` | Adds a customer or agent message |
 
 Example requests:
 
 ```powershell
 Invoke-RestMethod -Uri http://127.0.0.1:8000/health
 Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/tickets
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/tickets `
+  -ContentType "application/json" `
+  -Body '{"customer_id":"00000000-0000-0000-0000-000000000002","channel":"email","subject":"Damaged item","body":"The item arrived damaged."}'
 ```
 
 ## Database Commands

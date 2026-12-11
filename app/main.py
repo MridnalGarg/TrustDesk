@@ -1,7 +1,14 @@
 from fastapi import FastAPI
-from app.api.routes.tickets import router as ticket_router
+from app.api.v1.tickets import router as ticket_router
+from app.api.v1.customers import router as customer_router
 
 app = FastAPI(title="TrustDesk Backend", version="1.0.0")
+
+app.include_router(
+    customer_router,
+    prefix="/api/v1/customers",
+    tags=["Customers"],
+)
 
 app.include_router(
     ticket_router,
@@ -13,3 +20,11 @@ app.include_router(
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "service": "trustdesk"}
+
+from app.api.v1.auth import router as auth_router
+
+app.include_router(
+    auth_router,
+    prefix="/api/v1/auth",
+    tags=["Authentication"],
+)
