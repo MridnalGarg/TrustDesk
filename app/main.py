@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from app.api.v1.tickets import router as ticket_router
 from app.api.v1.customers import router as customer_router
+from app.api.v1.orders import router as order_router
 
 app = FastAPI(title="TrustDesk Backend", version="1.0.0")
 
@@ -8,6 +9,12 @@ app.include_router(
     customer_router,
     prefix="/api/v1/customers",
     tags=["Customers"],
+)
+
+app.include_router(
+    order_router,
+    prefix="/api/v1/orders",
+    tags=["Orders"],
 )
 
 app.include_router(

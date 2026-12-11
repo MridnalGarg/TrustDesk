@@ -16,6 +16,7 @@ TrustDesk is an AI support operations backend built with FastAPI, SQLAlchemy, Al
 - Alembic migrations for tenants, customers, orders, and tickets
 - Database connection validation utility
 - Tenant-scoped customer creation, listing, detail, and updates
+- Tenant-scoped order creation, listing, and detail
 - Tenant-scoped ticket creation, filtering, detail, and updates
 - Ticket activity history and customer/agent messages
 
@@ -110,6 +111,9 @@ The API will be available at:
 | `GET` | `/api/v1/customers` | Lists customers; accepts `limit` and `offset` |
 | `GET` | `/api/v1/customers/{customer_id}` | Gets customer details |
 | `PATCH` | `/api/v1/customers/{customer_id}` | Updates a customer's name or email |
+| `POST` | `/api/v1/orders` | Creates an order for a customer |
+| `GET` | `/api/v1/orders` | Lists orders; accepts `status`, `customer_id`, `limit`, and `offset` |
+| `GET` | `/api/v1/orders/{order_id}` | Gets order details |
 | `POST` | `/api/v1/tickets` | Creates a support ticket |
 | `GET` | `/api/v1/tickets` | Lists tickets; accepts `status`, `customer_id`, `order_id`, `channel`, `limit`, and `offset` |
 | `GET` | `/api/v1/tickets/{ticket_id}` | Gets ticket details |
