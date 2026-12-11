@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.models.customer import Customer
+    from app.models.tenant_membership import TenantMembership
 
 class Tenant(Base):
     __tablename__ = "tenants"
@@ -36,4 +37,10 @@ class Tenant(Base):
     customers: Mapped[list["Customer"]] = relationship(
         "Customer",
         back_populates="tenant",
+    )
+
+    memberships: Mapped[list["TenantMembership"]] = relationship(
+        "TenantMembership",
+        back_populates="tenant",
+        cascade="all, delete-orphan",
     )

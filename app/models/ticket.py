@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -33,7 +34,8 @@ class Ticket(Base):
             ["tenant_id", "order_id", "customer_id"],
             ["orders.tenant_id", "orders.id", "orders.customer_id"],
             name="fk_ticket_tenant_order_customer",
-        )
+        ),
+        UniqueConstraint("tenant_id", "id", name="uq_ticket_tenant_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -93,4 +95,10 @@ class Ticket(Base):
     order: Mapped["Order | None"] = relationship(
         "Order",
         back_populates="tickets",
+    )
+
+    activities: Mapped[list["TicketActivity"]] = relationship(
+        "TicketActivity",
+        back_populates="ticket",
+        order_by="TicketActivity.created_at",
     )
