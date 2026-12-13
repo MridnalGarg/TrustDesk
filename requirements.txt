@@ -7,3 +7,8 @@ pydantic-settings
 PyJWT[crypto]
 pwdlib[argon2]
 email-validator
+pypdf
+python-docx
+python-multipart
+tiktoken
+pymupdf

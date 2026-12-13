@@ -14,5 +14,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    KNOWLEDGE_STORAGE_DIR: str = "storage/documents"
+
 
 settings = Settings()
