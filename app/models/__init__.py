@@ -7,6 +7,8 @@ from app.models.user import User
 from app.models.tenant_membership import TenantMembership
 from app.models.knowledge_document import KnowledgeDocument
 from app.models.knowledge_chunk import KnowledgeChunk
+from app.models.ticket_triage import TicketTriageResult
+from app.models.agent_execution_trace import AgentExecutionTrace
 
 __all__ = [
     "Tenant",
@@ -18,4 +20,6 @@ __all__ = [
     "TenantMembership",
     "KnowledgeDocument",
     "KnowledgeChunk",
+    "TicketTriageResult",
+    "AgentExecutionTrace",
 ]
