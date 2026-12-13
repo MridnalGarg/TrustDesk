@@ -1,0 +1,38 @@
+[
+  {
+    "id": "prism-001",
+    "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "query": "What is the objective of the project?",
+    "relevant_sources": [
+      {
+        "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+        "page_number": 1,
+        "section_title": "OBJECTIVE"
+      }
+    ]
+  },
+  {
+    "id": "prism-002",
+    "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "query": "What are the key features?",
+    "relevant_sources": [
+      {
+        "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+        "page_number": 2,
+        "section_title": "KEY FEATURES"
+      }
+    ]
+  },
+  {
+    "id": "prism-003",
+    "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "query": "What are the technical requirements?",
+    "relevant_sources": [
+      {
+        "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+        "page_number": 3,
+        "section_title": "TECHNICAL REQUIREMENTS"
+      }
+    ]
+  }
+]
