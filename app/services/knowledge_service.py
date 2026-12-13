@@ -142,7 +142,7 @@ def validate_and_extract(data: bytes, file_type: str) -> list[TextBlock]:
             raise ValueError("Invalid PDF file")
 
         blocks = extract_pdf_blocks(data)
-                
+
     elif file_type == "docx":
         if not data.startswith(b"PK"):
             raise ValueError("Invalid DOCX file")
@@ -389,7 +389,7 @@ class KnowledgeService:
 
             if not chunks:
                 raise ValueError("No usable text chunks were generated")
-            
+
             self.db.add_all([
                 KnowledgeChunk(
                     tenant_id=tenant_id,
