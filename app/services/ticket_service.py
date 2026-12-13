@@ -128,8 +128,10 @@ class TicketService:
             tenant_id=tenant_id,
             ticket_id=ticket_id,
             activity_type="message",
-            actor_type="agent",
-            actor_id=actor_user_id,
+            actor_type=payload.sender_type,
+            actor_id=payload.sender_id if payload.sender_id is not None else (
+                actor_user_id if payload.sender_type == "agent" else None
+            ),
             content=payload.content,
         )
 

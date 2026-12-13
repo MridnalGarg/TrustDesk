@@ -11,6 +11,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
+from pgvector.sqlalchemy import Vector
 
 from app.db.session import Base
 
@@ -69,4 +70,10 @@ class KnowledgeChunk(Base):
     section_title: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
+    )
+
+    embedding: Mapped[list[float] | None] = mapped_column(
+        Vector(384),
+        nullable=True,
+        deferred=True,
     )

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_membership
 from app.models.tenant_membership import TenantMembership
+from app.models.ticket_triage import TicketTriageResult
 from app.services.ticket_service import TicketService
 from app.schemas.ticket import (
     TicketActivityResponse,
@@ -14,8 +15,69 @@ from app.schemas.ticket import (
     TicketResponse,
     TicketUpdate,
 )
+from app.schemas.triage import (
+    EvidenceStrength,
+    ModelConfidence,
+    TriageEvidence,
+    TriageResponse,
+)
+from app.services.triage_service import (
+    TicketTriageService,
+    TriageUnavailableError,
+)
+from app.services.triage_policy import (
+    calculate_evidence_strength,
+    derive_decision_confidence,
+)
 
 router = APIRouter()
+
+
+def _triage_response(result: TicketTriageResult) -> TriageResponse:
+    reported_model_confidence = result.model_confidence
+    model_confidence = ModelConfidence(
+        category=float(reported_model_confidence["category"]),
+        intent=float(reported_model_confidence["intent"]),
+        priority=float(reported_model_confidence["priority"]),
+        sentiment=float(reported_model_confidence["sentiment"]),
+        overall=float(reported_model_confidence["overall"]),
+    )
+    evidence = [
+        TriageEvidence.model_validate(item)
+        for item in result.evidence
+    ]
+    stored_evidence_strength = result.evidence_strength
+    evidence_strength = (
+        EvidenceStrength.model_validate(stored_evidence_strength)
+        if stored_evidence_strength is not None
+        else calculate_evidence_strength(item.field for item in evidence)
+    )
+    decision_confidence = result.decision_confidence or derive_decision_confidence(
+        model_confidence,
+        evidence_strength,
+    )
+
+    return TriageResponse(
+        id=result.id,
+        ticket_id=result.ticket_id,
+        category=result.category,
+        intent=result.intent,
+        model_priority=result.model_priority,
+        priority=result.priority,
+        sentiment=result.sentiment,
+        summary=result.summary,
+        escalation_required=result.escalation_required,
+        escalation_reasons=result.escalation_reasons,
+        model_confidence=model_confidence,
+        evidence_strength=evidence_strength,
+        decision_confidence=decision_confidence,
+        evidence=evidence,
+        model_name=result.model_name,
+        model_version=result.model_version,
+        prompt_version=result.prompt_version,
+        status=result.status,
+        created_at=result.created_at,
+    )
 
 
 @router.get("", response_model=list[TicketResponse])
@@ -139,3 +201,55 @@ def add_ticket_message(
         raise HTTPException(status_code=404, detail="Ticket not found")
 
     return activity
+
+
+@router.post(
+    "/{ticket_id}/triage",
+    response_model=TriageResponse,
+)
+def triage_ticket(
+    ticket_id: UUID,
+    db: Session = Depends(get_db),
+    membership: TenantMembership = Depends(get_current_membership),
+):
+    service = TicketTriageService(db)
+    try:
+        result = service.triage(
+            membership.tenant_id,
+            ticket_id,
+            membership_user_id=membership.user_id,
+        )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail="Ticket not found") from error
+    except TriageUnavailableError as error:
+        detail = (
+            str(error)
+            if error.code == "llm_api_key_missing"
+            else "Triage is temporarily unavailable"
+        )
+        raise HTTPException(
+            status_code=503,
+            detail=detail,
+        ) from error
+
+    return _triage_response(result)
+
+
+@router.get(
+    "/{ticket_id}/triage",
+    response_model=TriageResponse,
+)
+def get_ticket_triage(
+    ticket_id: UUID,
+    db: Session = Depends(get_db),
+    membership: TenantMembership = Depends(get_current_membership),
+):
+    service = TicketTriageService(db)
+    result = service.get_latest(membership.tenant_id, ticket_id)
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Ticket triage result not found",
+        )
+
+    return _triage_response(result)

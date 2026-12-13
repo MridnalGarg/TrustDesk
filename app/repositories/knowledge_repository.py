@@ -2,10 +2,12 @@ import re
 from uuid import UUID
 
 from sqlalchemy import func, literal_column, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.knowledge_chunk import KnowledgeChunk
 from app.models.knowledge_document import KnowledgeDocument
+from app.services.embedding_adapter import SentenceTransformerEmbeddingAdapter
 
 
 STOP_WORDS = {
@@ -60,19 +62,14 @@ class KnowledgeRepository:
         query: str,
         limit: int = 5,
     ):
+        candidate_limit = max(limit * 4, 20)
         search_vector = self._build_search_vector()
-
-        # First attempt: require all meaningful query terms.
         strict_query = func.plainto_tsquery("english", query)
 
         strict_statement = (
             select(
                 KnowledgeChunk,
                 KnowledgeDocument.file_name,
-                func.ts_rank_cd(
-                    search_vector,
-                    strict_query,
-                ).label("relevance_score"),
             )
             .join(
                 KnowledgeDocument,
@@ -84,56 +81,99 @@ class KnowledgeRepository:
                 KnowledgeDocument.status == "ready",
                 search_vector.op("@@")(strict_query),
             )
-            .order_by(
-                func.ts_rank_cd(search_vector, strict_query).desc()
-            )
-            .limit(limit)
+            .order_by(func.ts_rank_cd(search_vector, strict_query).desc())
+            .limit(candidate_limit)
         )
 
-        strict_results = self.db.execute(strict_statement).all()
+        lexical_results = self.db.execute(strict_statement).all()
 
-        if strict_results:
-            return strict_results
+        if not lexical_results:
+            terms = re.findall(r"[a-zA-Z0-9]+", query.lower())
+            meaningful_terms = list(dict.fromkeys(
+                term for term in terms
+                if term not in STOP_WORDS
+            ))
 
-        # Fallback: match any meaningful query term.
-        terms = re.findall(r"[a-zA-Z0-9]+", query.lower())
+            if meaningful_terms:
+                relaxed_query = func.to_tsquery(
+                    "english",
+                    " | ".join(meaningful_terms),
+                )
+                relaxed_statement = (
+                    select(
+                        KnowledgeChunk,
+                        KnowledgeDocument.file_name,
+                    )
+                    .join(
+                        KnowledgeDocument,
+                        KnowledgeChunk.document_id == KnowledgeDocument.id,
+                    )
+                    .where(
+                        KnowledgeChunk.tenant_id == tenant_id,
+                        KnowledgeDocument.tenant_id == tenant_id,
+                        KnowledgeDocument.status == "ready",
+                        search_vector.op("@@")(relaxed_query),
+                    )
+                    .order_by(
+                        func.ts_rank_cd(search_vector, relaxed_query).desc()
+                    )
+                    .limit(candidate_limit)
+                )
+                lexical_results = self.db.execute(relaxed_statement).all()
 
-        meaningful_terms = list(dict.fromkeys(
-            term for term in terms
-            if term not in STOP_WORDS
-        ))
+        vector_results = []
+        try:
+            query_embedding = SentenceTransformerEmbeddingAdapter().embed_query(query)
 
-        if not meaningful_terms:
-            return []
-
-        # Terms are extracted using a strict alphanumeric allowlist,
-        # so user input cannot inject tsquery operators.
-        or_query_text = " | ".join(meaningful_terms)
-        relaxed_query = func.to_tsquery("english", or_query_text)
-
-        relaxed_statement = (
-            select(
-                KnowledgeChunk,
-                KnowledgeDocument.file_name,
-                func.ts_rank_cd(
-                    search_vector,
-                    relaxed_query,
-                ).label("relevance_score"),
+            vector_statement = (
+                select(
+                    KnowledgeChunk,
+                    KnowledgeDocument.file_name,
+                )
+                .join(
+                    KnowledgeDocument,
+                    KnowledgeChunk.document_id == KnowledgeDocument.id,
+                )
+                .where(
+                    KnowledgeChunk.tenant_id == tenant_id,
+                    KnowledgeDocument.tenant_id == tenant_id,
+                    KnowledgeDocument.status == "ready",
+                    KnowledgeChunk.embedding.is_not(None),
+                )
+                .order_by(
+                    KnowledgeChunk.embedding.cosine_distance(query_embedding).asc()
+                )
+                .limit(candidate_limit)
             )
-            .join(
-                KnowledgeDocument,
-                KnowledgeChunk.document_id == KnowledgeDocument.id,
-            )
-            .where(
-                KnowledgeChunk.tenant_id == tenant_id,
-                KnowledgeDocument.tenant_id == tenant_id,
-                KnowledgeDocument.status == "ready",
-                search_vector.op("@@")(relaxed_query),
-            )
-            .order_by(
-                func.ts_rank_cd(search_vector, relaxed_query).desc()
-            )
-            .limit(limit)
-        )
+            vector_results = self.db.execute(vector_statement).all()
+        except (ImportError, RuntimeError, SQLAlchemyError):
+            vector_results = []
+            if self.db.in_transaction():
+                self.db.rollback()
 
-        return self.db.execute(relaxed_statement).all()
+        fused_scores = {}
+        result_payload = {}
+
+        for rank, row in enumerate(lexical_results, start=1):
+            chunk, file_name = row
+            fused_scores[chunk.id] = fused_scores.get(chunk.id, 0.0) + 1.0 / (60 + rank)
+            result_payload[chunk.id] = (chunk, file_name)
+
+        for rank, row in enumerate(vector_results, start=1):
+            chunk, file_name = row
+            fused_scores[chunk.id] = fused_scores.get(chunk.id, 0.0) + 1.0 / (60 + rank)
+            result_payload[chunk.id] = (chunk, file_name)
+
+        ranked_ids = sorted(
+            fused_scores,
+            key=lambda chunk_id: (-fused_scores[chunk_id], str(chunk_id)),
+        )[:limit]
+
+        return [
+            (
+                result_payload[chunk_id][0],
+                result_payload[chunk_id][1],
+                fused_scores[chunk_id],
+            )
+            for chunk_id in ranked_ids
+        ]

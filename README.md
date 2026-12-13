@@ -80,6 +80,11 @@ TrustDesk is an AI support operations backend built with FastAPI, SQLAlchemy, Al
    alembic upgrade head
    ```
 
+   The knowledge embedding migration requires PostgreSQL's `pgvector`
+   extension to be installed on the database server. For PostgreSQL 17 on
+   Windows, install or build the matching `vector` extension and confirm
+   `CREATE EXTENSION vector;` succeeds before applying the migration.
+
 7. Verify the database connection:
 
    ```powershell
@@ -120,6 +125,24 @@ The API will be available at:
 | `PATCH` | `/api/v1/tickets/{ticket_id}` | Updates ticket fields and records activity |
 | `GET` | `/api/v1/tickets/{ticket_id}/history` | Retrieves ticket activity, including messages |
 | `POST` | `/api/v1/tickets/{ticket_id}/messages` | Adds a customer or agent message |
+| `POST` | `/api/v1/tickets/{ticket_id}/triage` | Runs synchronous AI ticket triage and persists the latest result |
+| `GET` | `/api/v1/tickets/{ticket_id}/triage` | Retrieves the latest triage result |
+
+Triage responses keep three signals separate:
+
+- `model_confidence` contains the confidence values reported by the model.
+- `evidence_strength` reports the fraction of category, intent, priority, and
+  sentiment fields supported by exact excerpts from the ticket. It is coverage,
+  not a probability.
+- `decision_confidence` is a backend-derived `low`, `medium`, or `high` level
+  based on overall/category/intent/priority model confidence and evidence
+  coverage. `low` is used when a model confidence falls below its configured
+  floor or evidence coverage is below its minimum; `high` requires all four
+  evidence fields and confidence at or above its configured high threshold.
+  Escalation reasons, including low decision confidence, are returned
+  separately from these signals.
+- Routine `track_order` requests are normalized to low priority; "ASAP" alone
+  does not trigger an urgent override. Concrete high-impact signals still can.
 
 Example requests:
 
@@ -130,6 +153,20 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/tickets `
   -ContentType "application/json" `
   -Body '{"customer_id":"00000000-0000-0000-0000-000000000002","channel":"email","subject":"Damaged item","body":"The item arrived damaged."}'
 ```
+
+## Ticket Triage Evaluation
+
+The ecommerce triage dataset covers order tracking, return requests, refund
+status, fit issues, and damaged items, along with existing safety and
+ambiguity cases. Run the model evaluation with:
+
+```powershell
+python -m app.evals.triage_eval
+```
+
+This sends the synthetic evaluation examples to the configured LLM provider
+and may incur usage charges. The resulting per-case report is written to
+`app/evals/triage_evaluation_report.json`.
 
 ## Database Commands
 

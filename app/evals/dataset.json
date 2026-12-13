@@ -2,6 +2,7 @@
   {
     "id": "prism-001",
     "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
     "query": "What is the objective of the project?",
     "relevant_sources": [
       {
@@ -14,6 +15,7 @@
   {
     "id": "prism-002",
     "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
     "query": "What are the key features?",
     "relevant_sources": [
       {
@@ -26,12 +28,39 @@
   {
     "id": "prism-003",
     "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
     "query": "What are the technical requirements?",
     "relevant_sources": [
       {
         "file_name": "problem statement- LLM Gateway and Semantic.pdf",
         "page_number": 3,
         "section_title": "TECHNICAL REQUIREMENTS"
+      }
+    ]
+  },
+  {
+    "id": "prism-004",
+    "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+    "query": "Which gateway capabilities must the implementation demonstrate?",
+    "relevant_sources": [
+      {
+        "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+        "page_number": 4,
+        "section_title": "ASSESSMENT CRITERIA"
+      }
+    ]
+  },
+  {
+    "id": "prism-005",
+    "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+    "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+    "query": "Where can I find the source repository and additional resources?",
+    "relevant_sources": [
+      {
+        "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+        "page_number": 5,
+        "section_title": "RESOURCES"
       }
     ]
   }

@@ -23,6 +23,7 @@ class KnowledgeSearchRequest(BaseModel):
 
 
 class KnowledgeSearchResult(BaseModel):
+    tenant_id: UUID
     document_id: UUID
     file_name: str
     chunk_id: UUID
