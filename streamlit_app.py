@@ -10,6 +10,7 @@ from urllib.parse import urlencode, urlsplit
 import streamlit as st
 
 from app.frontend_api import APIClient, APIError
+from app.frontend_state import initialize_workspace_cache, reset_workspace_cache
 
 
 ROOT = Path(__file__).resolve().parent
@@ -39,6 +40,7 @@ st.session_state.setdefault("citations_by_ticket", {})
 st.session_state.setdefault("drafts_by_ticket", {})
 st.session_state.setdefault("reviews_by_ticket", {})
 st.session_state.setdefault("workspace_page", "Tickets")
+initialize_workspace_cache(st.session_state)
 
 
 def api_error_text(error: APIError) -> str:
@@ -52,12 +54,7 @@ def finish_sign_in(base_url: str, token: str) -> None:
     st.session_state.access_token = token
     st.session_state.auth_api_url = base_url
     st.session_state.current_user = user
-    st.session_state.tickets = None
-    st.session_state.customers = None
-    st.session_state.orders_by_customer = {}
-    st.session_state.ticket_context_by_id = {}
-    st.session_state.triage_by_ticket = {}
-    st.session_state.triage_checked = set()
+    reset_workspace_cache(st.session_state)
 
 
 with st.sidebar:
@@ -156,22 +153,9 @@ with st.sidebar:
     st.write(f"Signed in as **{user.get('full_name', 'Support agent')}**")
     st.caption(user.get("tenant_name", ""))
     if st.button("Sign out", icon=":material/logout:"):
-        for key in (
-            "access_token",
-            "auth_api_url",
-            "current_user",
-            "tickets",
-            "customers",
-            "orders_by_customer",
-            "ticket_context_by_id",
-            "selected_ticket_id",
-            "triage_by_ticket",
-            "triage_checked",
-            "citations_by_ticket",
-            "drafts_by_ticket",
-            "reviews_by_ticket",
-        ):
+        for key in ("access_token", "auth_api_url", "current_user"):
             st.session_state[key] = None
+        reset_workspace_cache(st.session_state)
         st.rerun()
 
 st.title("Support workspace", icon=":material/support_agent:")
