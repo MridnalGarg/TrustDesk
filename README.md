@@ -107,6 +107,27 @@ The API will be available at:
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
 
+## Support agent frontend
+
+With the backend running, start the Streamlit support workspace in a second
+PowerShell window:
+
+```powershell
+streamlit run streamlit_app.py
+```
+
+The UI opens at http://localhost:8501. Sign in with an existing TrustDesk
+account or create a workspace account. The default API address is
+`http://127.0.0.1:8000`; set `TRUSTDESK_API_URL` or change it in the sidebar
+when the backend is hosted elsewhere.
+
+The workspace provides a ticket queue, ticket/customer/order context, customer
+and ticket creation, triage with ticket evidence, knowledge-base citations,
+and editable reply starter drafts. Drafts are templates rather than generated
+AI responses. Escalation review decisions are held in the browser session;
+the backend does not currently persist or execute those approvals. The
+Evaluations view displays the saved knowledge retrieval and triage reports.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
