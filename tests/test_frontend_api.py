@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import urllib.error
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -65,3 +66,45 @@ def test_connection_error_is_reported_as_api_error() -> None:
     ):
         with pytest.raises(APIError, match="connection to the API was interrupted"):
             APIClient("http://localhost:8000").get("/api/v1/tickets")
+
+
+def test_ticket_filters_are_encoded_as_api_query_parameters() -> None:
+    response = FakeResponse([])
+    with patch("app.frontend_api.urllib.request.urlopen", return_value=response) as urlopen:
+        APIClient("http://localhost:8000").tickets(
+            limit=25,
+            offset=50,
+            status="in progress",
+            channel="email",
+        )
+
+    request = urlopen.call_args.args[0]
+    assert request.full_url == (
+        "http://localhost:8000/api/v1/tickets"
+        "?limit=25&offset=50&status=in+progress&channel=email"
+    )
+
+
+def test_upload_document_sends_multipart_body_and_bearer_token() -> None:
+    response = FakeResponse({"status": "uploaded"})
+    upload = SimpleNamespace(
+        name='policy"\r\nX-Injected: yes.txt',
+        type="text/plain\r\nX-Injected: yes",
+        getvalue=lambda: b"Return policy",
+    )
+    with patch("app.frontend_api.urllib.request.urlopen", return_value=response) as urlopen:
+        result = APIClient("http://localhost:8000", "secret-token").upload_document(
+            upload
+        )
+
+    request = urlopen.call_args.args[0]
+    assert request.full_url == "http://localhost:8000/api/v1/knowledge/documents"
+    assert request.get_header("Authorization") == "Bearer secret-token"
+    assert request.get_header("Content-type").startswith(
+        "multipart/form-data; boundary=TrustDeskBoundary"
+    )
+    assert b'filename="policyX-Injected: yes.txt"' in request.data
+    assert b"X-Injected: yes\r\n" not in request.data
+    assert b"Content-Type: application/octet-stream" in request.data
+    assert b"Return policy" in request.data
+    assert result == {"status": "uploaded"}
