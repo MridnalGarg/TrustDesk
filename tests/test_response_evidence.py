@@ -90,4 +90,3 @@ def test_citation_excerpt_must_exist_in_chunk() -> None:
 
     assert validated.citations == []
     assert warnings
-
