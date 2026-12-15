@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKeyConstraint, Index, JSON, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKeyConstraint, Index, JSON, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +23,7 @@ class TicketTriageResult(Base):
             "ticket_id",
             "created_at",
         ),
+        UniqueConstraint("tenant_id", "id", name="uq_ticket_triage_tenant_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
