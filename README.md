@@ -121,14 +121,17 @@ account or create a workspace account. The default API address is
 `http://127.0.0.1:8000`; set `TRUSTDESK_API_URL` or change it in the sidebar
 when the backend is hosted elsewhere.
 
-The workspace provides a ticket queue, ticket/customer/order context, customer
-and ticket creation, triage with ticket evidence, knowledge-base citations,
-and editable reply starter drafts. Drafts are templates rather than generated
-AI responses. Escalation review decisions are held in the browser session;
-the backend does not currently persist or execute those approvals. The
-Evaluations view displays the saved knowledge retrieval and triage reports.
+The workspace provides overview, ticket, customer, order, knowledge, triage,
+response-draft, and escalation views. The Streamlit UI uses the shared
+`app.frontend_api.APIClient` to call the documented FastAPI endpoints. Draft
+approval records the reviewed text but does not send a customer message.
+Escalation visibility is based on saved triage results; the API does not
+provide a dedicated escalation assignment or resolution workflow.
 
 ## API Endpoints
+
+The complete payload, path variable, query parameter, response, and example
+reference is maintained in [API_CONTRACTS.md](API_CONTRACTS.md).
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
