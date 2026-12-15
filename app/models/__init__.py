@@ -9,6 +9,8 @@ from app.models.knowledge_document import KnowledgeDocument
 from app.models.knowledge_chunk import KnowledgeChunk
 from app.models.ticket_triage import TicketTriageResult
 from app.models.agent_execution_trace import AgentExecutionTrace
+from app.models.response_draft import ResponseDraft
+from app.models.response_draft_citation import ResponseDraftCitation
 
 __all__ = [
     "Tenant",
@@ -22,4 +24,6 @@ __all__ = [
     "KnowledgeChunk",
     "TicketTriageResult",
     "AgentExecutionTrace",
+    "ResponseDraft",
+    "ResponseDraftCitation",
 ]

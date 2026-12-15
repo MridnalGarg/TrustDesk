@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     TRIAGE_OVERALL_CONFIDENCE_THRESHOLD: float = 0.5
     TRIAGE_DECISION_CONFIDENCE_HIGH_THRESHOLD: float = 0.8
     TRIAGE_EVIDENCE_STRENGTH_MIN_COVERAGE: float = 0.5
+    RESPONSE_PROMPT_VERSION: str = "response-v1"
+    RESPONSE_MAX_TICKET_CHARS: int = 12_000
+    RESPONSE_MAX_ACTIVITIES: int = 100
+    RESPONSE_MAX_KNOWLEDGE_CHUNKS: int = 8
+    RESPONSE_GENERATION_MAX_RETRIES: int = 1
 
     model_config = SettingsConfigDict(
         env_file=".env",
