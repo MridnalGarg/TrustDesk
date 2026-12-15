@@ -56,7 +56,6 @@ def test_invalid_citation_is_removed_and_missing_evidence_abstains() -> None:
     }
     assert warnings
 
-
 def test_citation_excerpt_must_exist_in_chunk() -> None:
     document_id = uuid4()
     chunk_id = uuid4()
