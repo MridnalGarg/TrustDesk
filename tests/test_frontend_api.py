@@ -106,5 +106,23 @@ def test_upload_document_sends_multipart_body_and_bearer_token() -> None:
     assert b'filename="policyX-Injected: yes.txt"' in request.data
     assert b"X-Injected: yes\r\n" not in request.data
     assert b"Content-Type: application/octet-stream" in request.data
+    assert urlopen.call_args.kwargs["timeout"] == 300
     assert b"Return policy" in request.data
     assert result == {"status": "uploaded"}
+
+
+def test_regular_requests_keep_the_default_timeout() -> None:
+    response = FakeResponse({"ok": True})
+    with patch("app.frontend_api.urllib.request.urlopen", return_value=response) as urlopen:
+        APIClient("http://localhost:8000").get("/health")
+
+    assert urlopen.call_args.kwargs["timeout"] == 30
+
+
+def test_url_timeout_is_reported_as_api_timeout() -> None:
+    with patch(
+        "app.frontend_api.urllib.request.urlopen",
+        side_effect=urllib.error.URLError(TimeoutError("timed out")),
+    ):
+        with pytest.raises(APIError, match="API request timed out"):
+            APIClient("http://localhost:8000").get("/health")

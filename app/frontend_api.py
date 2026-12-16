@@ -10,6 +10,10 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from uuid import uuid4
 
 
+DEFAULT_REQUEST_TIMEOUT_SECONDS = 30
+KNOWLEDGE_UPLOAD_TIMEOUT_SECONDS = 300
+
+
 class APIError(RuntimeError):
     def __init__(self, message: str, *, status_code: int | None = None):
         super().__init__(message)
@@ -38,6 +42,7 @@ class APIClient:
         *,
         body: bytes | None = None,
         content_type: str | None = None,
+        timeout: float = DEFAULT_REQUEST_TIMEOUT_SECONDS,
     ) -> Any:
         headers = {"Accept": "application/json"}
         if payload is not None:
@@ -55,7 +60,7 @@ class APIClient:
             method=method,
         )
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 response_body = response.read()
         except urllib.error.HTTPError as error:
             response_body = error.read()
@@ -76,6 +81,8 @@ class APIClient:
                 status_code=error.code,
             ) from error
         except urllib.error.URLError as error:
+            if isinstance(error.reason, TimeoutError):
+                raise APIError("The API request timed out") from error
             raise APIError(f"Could not connect to the API: {error.reason}") from error
         except ConnectionError as error:
             raise APIError("The connection to the API was interrupted") from error
@@ -312,6 +319,7 @@ class APIClient:
             "/api/v1/knowledge/documents",
             body=body,
             content_type=f"multipart/form-data; boundary={boundary}",
+            timeout=KNOWLEDGE_UPLOAD_TIMEOUT_SECONDS,
         )
 
     def search_knowledge(self, query: str, limit: int = 5) -> Any:
