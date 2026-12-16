@@ -710,6 +710,9 @@ Uploads and indexes a knowledge document in the current tenant.
 - **Required form field:** `file`
 - Supported file extensions: `.pdf`, `.docx`, and `.txt`.
 - Maximum file size: `10 MB` (`10,485,760` bytes).
+- Indexing completes before the response is returned. Clients should allow a
+  longer timeout for this endpoint than for routine API requests, especially
+  on the first upload while the embedding model initializes.
 
 Example:
 

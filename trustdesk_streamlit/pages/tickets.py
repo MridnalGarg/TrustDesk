@@ -1,5 +1,43 @@
+from typing import Any
+
 import streamlit as st
 from trustdesk_streamlit.utils.ui import show_error, human_time
+
+
+def _activity_actor(item: dict[str, Any]) -> str:
+    return {
+        "customer": "Customer",
+        "agent": "Agent",
+    }.get(item.get("actor_type"), "System")
+
+
+def _activity_summary(item: dict[str, Any]) -> str:
+    activity_type = item.get("activity_type")
+
+    if activity_type == "created":
+        return "Ticket created"
+
+    if activity_type == "status_changed":
+        old_status = item.get("old_status")
+        new_status = item.get("new_status")
+        if old_status and new_status:
+            return f"Status changed from {old_status} to {new_status}"
+        return "Ticket status changed"
+
+    if activity_type == "ticket_updated":
+        details = item.get("details")
+        if isinstance(details, dict) and details:
+            fields = ", ".join(
+                str(field).replace("_", " ").title()
+                for field in details
+            )
+            return f"Ticket updated: {fields}"
+        return "Ticket updated"
+
+    if isinstance(activity_type, str) and activity_type:
+        return activity_type.replace("_", " ").capitalize()
+    return "Activity recorded"
+
 
 def render(api):
     st.title("Tickets")
@@ -61,13 +99,50 @@ def render(api):
                         if updated: st.success("Ticket updated."); st.rerun()
                 st.subheader("Conversation and activity")
                 history = show_error(api.ticket_history, selected) or []
-                for item in history:
-                    with st.chat_message("user" if item.get("actor_type")=="customer" else "assistant"):
-                        st.caption(f"{item.get('actor_type','activity')} · {human_time(item.get('created_at'))}")
-                        st.write(item.get("content") or item.get("activity_type"))
-                with st.form(f"message_{selected}"):
-                    message = st.text_area("Add agent message to ticket history")
-                    send = st.form_submit_button("Record agent message")
+                messages = [
+                    item
+                    for item in history
+                    if item.get("activity_type") == "message"
+                ]
+                activities = [
+                    item
+                    for item in history
+                    if item.get("activity_type") != "message"
+                ]
+                conversation_column, activity_column = st.columns([3, 2])
+                with conversation_column:
+                    st.markdown("#### Conversation")
+                    if messages:
+                        for item in messages:
+                            actor_type = item.get("actor_type")
+                            actor = {
+                                "customer": "Customer",
+                                "agent": "Agent",
+                            }.get(actor_type, "Unknown sender")
+                            speaker = "user" if actor_type == "customer" else "assistant"
+                            with st.chat_message(speaker):
+                                st.caption(
+                                    f"{actor} · "
+                                    f"{human_time(item.get('created_at'))}"
+                                )
+                                st.write(item.get("content") or "Message content unavailable")
+                    else:
+                        st.info("No conversation messages recorded yet.")
+
+                    with st.form(f"message_{selected}"):
+                        message = st.text_area("Add agent message to ticket history")
+                        send = st.form_submit_button("Record agent message")
+                with activity_column:
+                    st.markdown("#### Activity")
+                    if activities:
+                        for item in activities:
+                            st.caption(
+                                f"{_activity_actor(item)} · "
+                                f"{human_time(item.get('created_at'))}"
+                            )
+                            st.write(_activity_summary(item))
+                    else:
+                        st.info("No activity recorded yet.")
                 if send and message.strip():
                     result = show_error(api.add_message, selected, message.strip())
                     if result:
