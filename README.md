@@ -240,6 +240,9 @@ Protected endpoints require:
 Authorization: Bearer <access_token>
 ```
 
+The complete payload, path variable, query parameter, response, and example
+reference is maintained in [API_CONTRACTS.md](API_CONTRACTS.md).
+
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/health` | Service health |

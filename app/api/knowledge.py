@@ -18,14 +18,14 @@ router = APIRouter()
     response_model=KnowledgeDocumentResponse,
     status_code=201,
 )
-async def upload_knowledge_document(
+def upload_knowledge_document(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     membership=Depends(get_current_membership),
 ):
     try:
         # Read at most 1 byte beyond the limit.
-        data = await file.read(MAX_FILE_SIZE + 1)
+        data = file.file.read(MAX_FILE_SIZE + 1)
 
         if len(data) > MAX_FILE_SIZE:
             raise HTTPException(
@@ -52,7 +52,7 @@ async def upload_knowledge_document(
         ) from error
 
     finally:
-        await file.close()
+        file.file.close()
 
 @router.post("/search")
 def search_knowledge(

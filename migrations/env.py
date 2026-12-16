@@ -31,6 +31,8 @@ from app.models import (
     KnowledgeChunk,
     TicketTriageResult,
     AgentExecutionTrace,
+    ResponseDraft,
+    ResponseDraftCitation,
 )
 
 target_metadata = Base.metadata
