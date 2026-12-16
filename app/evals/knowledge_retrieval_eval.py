@@ -18,6 +18,14 @@ def load_dataset():
 
 
 def matches_expected_source(result, expected_source):
+    if hasattr(result, "tenant_id") and expected_source.get("tenant_id"):
+        if str(result.tenant_id) != str(expected_source["tenant_id"]):
+            return False
+
+    if hasattr(result, "document_id") and expected_source.get("document_id"):
+        if str(result.document_id) != str(expected_source["document_id"]):
+            return False
+
     if result.file_name != expected_source["file_name"]:
         return False
 
@@ -47,16 +55,27 @@ def evaluate_case(service, test_case):
     )
 
     retrieved = response.results
-    expected_sources = test_case["relevant_sources"]
+    expected_sources = [
+        {
+            **source,
+            "tenant_id": test_case["tenant_id"],
+            "document_id": test_case["document_id"],
+        }
+        for source in test_case["relevant_sources"]
+    ]
 
     # Find the rank of the first relevant result.
     first_relevant_rank = None
     relevant_results = 0
+    tenant_leaks = 0
 
     # Track which expected sources were found.
     matched_expected = set()
 
     for rank, result in enumerate(retrieved, start=1):
+        if str(result.tenant_id) != test_case["tenant_id"]:
+            tenant_leaks += 1
+
         matching_sources = [
             index
             for index, expected in enumerate(expected_sources)
@@ -93,10 +112,13 @@ def evaluate_case(service, test_case):
         "recall_at_k": recall_at_k,
         "reciprocal_rank": reciprocal_rank,
         "first_relevant_rank": first_relevant_rank,
-        "passed": recall_at_k == 1.0,
+        "tenant_leaks": tenant_leaks,
+        "passed": recall_at_k == 1.0 and tenant_leaks == 0,
         "retrieved_sources": [
             {
                 "file_name": result.file_name,
+                "tenant_id": str(result.tenant_id),
+                "document_id": str(result.document_id),
                 "page_number": result.page_number,
                 "section_title": result.section_title,
                 "relevance_score": result.relevance_score,

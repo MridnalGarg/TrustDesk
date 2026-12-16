@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.knowledge_document import KnowledgeDocument
 from app.models.knowledge_chunk import KnowledgeChunk
+from app.services.embedding_adapter import SentenceTransformerEmbeddingAdapter
 
 
 MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -41,12 +42,12 @@ def is_section_heading(text: str) -> bool:
     if not text or len(text) > 100:
         return False
 
-    # Recognize headings such as OBJECTIVE, BACKGROUND,
-    # KEY FEATURES and TECHNICAL REQUIREMENTS.
-    return (
-        text.isupper()
-        and any(character.isalpha() for character in text)
-    )
+    canonical = re.sub(r"[^A-Za-z0-9 ]", "", text).strip()
+    return canonical.isupper() and any(character.isalpha() for character in canonical)
+
+
+def normalize_heading(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9 ]", "", text).strip()
 
 def extract_pdf_blocks(data: bytes) -> list[TextBlock]:
     """Extract PDF text using layout and font metadata."""
@@ -93,6 +94,33 @@ def extract_pdf_blocks(data: bytes) -> list[TextBlock]:
                 })
 
         if not spans:
+            native_text = ""
+        else:
+            native_text = "\n".join(item["text"] for item in spans)
+
+        alphabetic_count = sum(character.isalpha() for character in native_text)
+
+        if len(native_text.strip()) < 40 or alphabetic_count < 20:
+            try:
+                text_page = page.get_textpage_ocr(
+                    language=settings.OCR_LANGUAGE,
+                    full=True,
+                )
+                ocr_text = page.get_text("text", textpage=text_page)
+            except RuntimeError:
+                ocr_text = ""
+
+            spans = [
+                {
+                    "text": line.strip(),
+                    "font_size": 10,
+                    "is_bold": False,
+                }
+                for line in ocr_text.splitlines()
+                if line.strip()
+            ]
+
+        if not spans:
             continue
 
         body_font_size = sorted(
@@ -112,11 +140,12 @@ def extract_pdf_blocks(data: bytes) -> list[TextBlock]:
                         and text.isupper()
                         and any(char.isalpha() for char in text)
                     )
+                    or is_section_heading(text)
                 )
             )
 
             if is_heading:
-                current_section = text
+                current_section = normalize_heading(text)
                 continue
 
             blocks.append(
@@ -322,10 +351,91 @@ def create_chunks(blocks: list[TextBlock]) -> list[dict]:
 
     return chunks
 
+
+def validate_extraction_quality(
+    blocks: list[TextBlock],
+    chunks: list[dict],
+) -> list[dict]:
+    combined = "\n".join(block.text for block in blocks)
+
+    if len(combined.strip()) < 40:
+        raise ValueError("Extracted text is too short")
+
+    alphabetic_count = sum(
+        character.isalpha()
+        for character in combined
+    )
+
+    if alphabetic_count < 20:
+        raise ValueError("Extracted text contains too few alphabetic characters")
+
+    alphabetic_ratio = alphabetic_count / max(len(combined), 1)
+    if alphabetic_ratio < 0.35:
+        raise ValueError("Extracted text appears corrupted or unreadable")
+
+    replacement_count = combined.count("\ufffd")
+    if replacement_count > 10:
+        raise ValueError("Extracted text contains excessive replacement characters")
+
+    usable_chunks = []
+
+    for chunk in chunks:
+        content = chunk["content"].strip()
+        alphabetic_count = sum(character.isalpha() for character in content)
+        if len(content) >= 20 and alphabetic_count >= 10:
+            usable_chunks.append(chunk)
+
+    if not usable_chunks:
+        raise ValueError("No usable text chunks were generated")
+
+    return usable_chunks
+
 class KnowledgeService:
 
     def __init__(self, db: Session):
         self.db = db
+
+    def reindex_ready_documents(self) -> int:
+        documents = (
+            self.db.query(KnowledgeDocument)
+            .filter(
+                KnowledgeDocument.status == "ready",
+            )
+            .all()
+        )
+        adapter = SentenceTransformerEmbeddingAdapter()
+        reindexed = 0
+
+        for document in documents:
+            chunks = (
+                self.db.query(KnowledgeChunk)
+                .filter(
+                    KnowledgeChunk.document_id == document.id,
+                    KnowledgeChunk.tenant_id == document.tenant_id,
+                )
+                .order_by(KnowledgeChunk.chunk_index)
+                .all()
+            )
+            if not chunks:
+                continue
+
+            embeddings = adapter.embed_documents([
+                chunk.content
+                for chunk in chunks
+            ])
+
+            if len(embeddings) != len(chunks):
+                raise RuntimeError(
+                    f"Embedding count mismatch for document {document.id}"
+                )
+
+            for chunk, embedding in zip(chunks, embeddings):
+                chunk.embedding = embedding
+
+            self.db.commit()
+            reindexed += len(chunks)
+
+        return reindexed
 
     def upload_document(
         self,
@@ -390,6 +500,17 @@ class KnowledgeService:
             if not chunks:
                 raise ValueError("No usable text chunks were generated")
 
+            chunks = validate_extraction_quality(text_blocks, chunks)
+
+            embedding_adapter = SentenceTransformerEmbeddingAdapter()
+            embeddings = embedding_adapter.embed_documents([
+                chunk["content"]
+                for chunk in chunks
+            ])
+
+            if len(embeddings) != len(chunks):
+                raise RuntimeError("Embedding generation returned an invalid chunk count")
+
             self.db.add_all([
                 KnowledgeChunk(
                     tenant_id=tenant_id,
@@ -398,6 +519,7 @@ class KnowledgeService:
                     content=chunk["content"],
                     page_number=chunk["page_number"],
                     section_title=chunk["section_title"],
+                    embedding=embeddings[index],
                 )
                 for index, chunk in enumerate(chunks)
             ])

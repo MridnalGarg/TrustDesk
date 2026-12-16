@@ -1,5 +1,6 @@
 fastapi
 uvicorn[standard]
+streamlit>=1.57
 sqlalchemy
 psycopg[binary]
 alembic
@@ -12,3 +13,6 @@ python-docx
 python-multipart
 tiktoken
 pymupdf
+sentence-transformers
+pgvector
+pytest

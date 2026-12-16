@@ -32,6 +32,7 @@ class KnowledgeSearchService:
         for chunk, file_name, score in rows:
             results.append(
                 KnowledgeSearchResult(
+                    tenant_id=chunk.tenant_id,
                     document_id=chunk.document_id,
                     file_name=file_name,
                     chunk_id=chunk.id,

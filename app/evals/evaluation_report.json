@@ -1,69 +1,171 @@
 {
   "top_k": 5,
-  "total_cases": 3,
-  "passed_cases": 0,
-  "precision_at_k": 0.0,
-  "recall_at_k": 0.0,
-  "mrr": 0.0,
+  "total_cases": 5,
+  "passed_cases": 5,
+  "precision_at_k": 0.2,
+  "recall_at_k": 1.0,
+  "mrr": 0.9,
   "cases": [
     {
       "id": "prism-001",
       "query": "What is the objective of the project?",
-      "retrieved_count": 1,
-      "precision_at_k": 0.0,
-      "recall_at_k": 0.0,
-      "reciprocal_rank": 0.0,
-      "first_relevant_rank": null,
-      "passed": false,
+      "retrieved_count": 2,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_relevant_rank": 1,
+      "tenant_leaks": 0,
+      "passed": true,
       "retrieved_sources": [
         {
           "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
           "page_number": 1,
-          "section_title": null,
-          "relevance_score": 0.1
+          "section_title": "OBJECTIVE",
+          "relevance_score": 0.01639344262295082
+        },
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 4,
+          "section_title": "DELIVERABLES",
+          "relevance_score": 0.016129032258064516
         }
       ]
     },
     {
       "id": "prism-002",
       "query": "What are the key features?",
-      "retrieved_count": 3,
-      "precision_at_k": 0.0,
-      "recall_at_k": 0.0,
-      "reciprocal_rank": 0.0,
-      "first_relevant_rank": null,
-      "passed": false,
+      "retrieved_count": 2,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_relevant_rank": 1,
+      "tenant_leaks": 0,
+      "passed": true,
       "retrieved_sources": [
         {
           "file_name": "problem statement- LLM Gateway and Semantic.pdf",
-          "page_number": 1,
-          "section_title": null,
-          "relevance_score": 0.6
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 2,
+          "section_title": "KEY FEATURES",
+          "relevance_score": 0.01639344262295082
         },
         {
           "file_name": "problem statement- LLM Gateway and Semantic.pdf",
-          "page_number": 1,
-          "section_title": null,
-          "relevance_score": 0.3
-        },
-        {
-          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
-          "page_number": 1,
-          "section_title": null,
-          "relevance_score": 0.2
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 3,
+          "section_title": "KEY FEATURES",
+          "relevance_score": 0.016129032258064516
         }
       ]
     },
     {
       "id": "prism-003",
       "query": "What are the technical requirements?",
-      "retrieved_count": 0,
-      "precision_at_k": 0.0,
-      "recall_at_k": 0.0,
-      "reciprocal_rank": 0.0,
-      "first_relevant_rank": null,
-      "passed": false,
-      "retrieved_sources": []
+      "retrieved_count": 1,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_relevant_rank": 1,
+      "tenant_leaks": 0,
+      "passed": true,
+      "retrieved_sources": [
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 3,
+          "section_title": "TECHNICAL REQUIREMENTS",
+          "relevance_score": 0.01639344262295082
+        }
+      ]
+    },
+    {
+      "id": "prism-004",
+      "query": "Which gateway capabilities must the implementation demonstrate?",
+      "retrieved_count": 5,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.5,
+      "first_relevant_rank": 2,
+      "tenant_leaks": 0,
+      "passed": true,
+      "retrieved_sources": [
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 3,
+          "section_title": "TECHNICAL REQUIREMENTS",
+          "relevance_score": 0.01639344262295082
+        },
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 4,
+          "section_title": "ASSESSMENT CRITERIA",
+          "relevance_score": 0.016129032258064516
+        },
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 2,
+          "section_title": "KEY FEATURES",
+          "relevance_score": 0.015873015873015872
+        },
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 1,
+          "section_title": "OBJECTIVE",
+          "relevance_score": 0.015625
+        },
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 4,
+          "section_title": "DELIVERABLES",
+          "relevance_score": 0.015384615384615385
+        }
+      ]
+    },
+    {
+      "id": "prism-005",
+      "query": "Where can I find the source repository and additional resources?",
+      "retrieved_count": 2,
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "first_relevant_rank": 1,
+      "tenant_leaks": 0,
+      "passed": true,
+      "retrieved_sources": [
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 5,
+          "section_title": "RESOURCES",
+          "relevance_score": 0.01639344262295082
+        },
+        {
+          "file_name": "problem statement- LLM Gateway and Semantic.pdf",
+          "tenant_id": "b6fa6892-2bdd-47c3-b654-29469523b6c3",
+          "document_id": "b1555c34-7e99-4c2a-9d0d-73f01689d745",
+          "page_number": 4,
+          "section_title": "ASSESSMENT CRITERIA",
+          "relevance_score": 0.016129032258064516
+        }
+      ]
     }
   ]
 }
